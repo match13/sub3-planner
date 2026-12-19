@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0f0e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="サブ3プランナー" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>サブ3 ランニング記録 & 目標達成プランナー</title>
+  <style>
+    :root {
+      --bg: #0c0f0e;
+      --bg-elevated: #141917;
+      --card: #161c19;
+      --card-hover: #1c2420;
+      --border: #252e29;
+      --border-soft: #1f2723;
+      --text: #eef3f0;
+      --text-secondary: #b6c2bc;
+      --text-muted: #7c8a83;
+      --accent: #34d399;
+      --accent-strong: #22b57f;
+      --accent-bg: rgba(52, 211, 153, 0.11);
+      --accent-border: rgba(52, 211, 153, 0.28);
+      --accent-text: #4ee4ac;
+      --orange: #f59e42;
+      --orange-bg: rgba(245, 158, 66, 0.12);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.12);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --bottom-nav-h: 66px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Inter", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 20px);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(12, 15, 14, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(37, 46, 41, 0.65);
+    }
+
+    .topbar-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.55);
+      flex-shrink: 0;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .today-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: var(--card-hover);
+      color: var(--text);
+      border-color: #35423b;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+    }
+
+    /* Tab Views */
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeUp 0.18s ease;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(14, 18, 16, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .bottom-nav-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      height: var(--bottom-nav-h);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .bottom-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.15s ease;
+      padding: 6px 2px;
+    }
+
+    .bottom-tab svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 2;
+      transition: transform 0.15s ease;
+    }
+
+    .bottom-tab.active {
+      color: var(--accent-text);
+    }
+
+    .bottom-tab.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 28px;
+      height: 2.5px;
+      border-radius: 0 0 3px 3px;
+      background: var(--accent);
+    }
+
+    .bottom-tab.active svg {
+      transform: translateY(-1px);
+    }
+
+    /* Hero / Compact Dual Countdown */
+    .goal-line {
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+    .goal-line strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 10px;
+    }
+
+    .countdown-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .countdown-card.primary {
+      background: linear-gradient(155deg, rgba(52, 211, 153, 0.08), var(--card));
+      border-color: rgba(52, 211, 153, 0.22);
+    }
+
+    .race-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .countdown-num {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .countdown-num .big {
+      font-size: 38px;
+      line-height: 1.02;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .countdown-card:not(.primary) .countdown-num .big {
+      font-size: 28px;
+    }
+
+    /* Today Mission Card */
+    .today-menu-card {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(22, 28, 25, 0.96));
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .today-menu-card.is-done {
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .today-menu-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .today-menu-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-text);
+      letter-spacing: 0.04em;
+    }
+
+    .today-menu-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .today-menu-card.is-done .today-menu-title {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .today-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .action-primary {
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #062116;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 11px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .action-primary:hover { background: #4ee4ac; }
+    .action-primary:active { transform: scale(0.98); }
+
+    .action-secondary {
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm);
+      background: rgba(12, 15, 14, 0.55);
+      color: var(--accent-text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .action-secondary:hover { background: rgba(52, 211, 153, 0.12); }
+
+    .action-secondary.done-state {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--accent-text);
+      border-color: var(--accent-border);
+    }
+
+    /* Week Dot Strip on Home */
+    .week-strip-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .week-strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .week-dots {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .week-dot-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      border-radius: 10px;
+      padding: 7px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .week-dot-btn .dot-circle {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2b3530;
+    }
+
+    .week-dot-btn.done {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .week-dot-btn.done .dot-circle {
+      background: var(--accent);
+    }
+
+    .week-dot-btn.is-today {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 800;
+    }
+
+    .week-dot-btn.is-point:not(.done) .dot-circle {
+      background: var(--orange);
+    }
+
+    /* Section Headers */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .section-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .link-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent-text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Generic Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+    }
+
+    /* Recent Achievement */
+    .recent-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 13px 10px;
+    }
+
+    @media (max-width: 380px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .metric-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .metric-val .unit {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .recent-note {
+      margin: 12px 0 0;
+      padding-top: 11px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #1f2723;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #4ee4ac);
+      transition: width 0.25s ease;
+    }
+
+    /* Upcoming preview rows */
+    .mini-plan-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(37, 46, 41, 0.55);
+      font-size: 13px;
+    }
+    .mini-plan-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .mini-plan-date {
+      width: 68px;
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .mini-plan-text {
+      flex: 1;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    /* Tapering Plan Accordions */
+    .week-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .week-header-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    .week-header-btn:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .week-head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .week-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .week-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .week-range {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .week-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .week-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .week-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-text);
+      background: var(--accent-bg);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .chevron {
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+    .week-block.open .chevron {
+      transform: rotate(180deg);
+    }
+
+    .plan-list {
+      display: none;
+      flex-direction: column;
+      border-top: 1px solid var(--border-soft);
+      padding: 2px 8px 6px;
+    }
+
+    .week-block.open .plan-list {
+      display: flex;
+    }
+
+    .plan-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 10px 6px;
+      border-bottom: 1px solid rgba(37, 46, 41, 0.5);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .plan-row:last-child {
+      border-bottom: none;
+    }
+
+    .plan-row:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .plan-row.is-today {
+      background: rgba(52, 211, 153, 0.08);
+      border-bottom-color: rgba(52, 211, 153, 0.2);
+    }
+
+    .plan-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      border: 1.5px solid #3c4842;
+      background: transparent;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: grid;
+      place-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .plan-checkbox:checked {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+    }
+
+    .plan-checkbox:checked::after {
+      content: "";
+      width: 10px;
+      height: 6px;
+      border-left: 2.2px solid #09130e;
+      border-bottom: 2.2px solid #09130e;
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    .plan-date {
+      width: 72px;
+      flex-shrink: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .plan-content {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .plan-row.done .plan-content {
+      color: var(--text-muted);
+      text-decoration: line-through;
+      text-decoration-color: rgba(124, 138, 131, 0.65);
+    }
+
+    .plan-row.done .plan-date {
+      color: var(--text-muted);
+    }
+
+    .plan-content.race-day {
+      color: var(--orange);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      line-height: 1.25;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .badge-point {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      margin-left: 5px;
+    }
+
+    .badge-today {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-border);
+      width: fit-content;
+    }
+
+    .footnote {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Segmented Filter / Preset Buttons */
+    .pace-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+      border-color: #3a4740;
+    }
+
+    .seg-btn.active {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      border-color: var(--accent-border);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th.num, td.num {
+      text-align: right;
+    }
+
+    td {
+      padding: 10px 6px;
+      border-bottom: 1px solid rgba(37, 46, 41, 0.55);
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .split-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--accent-text);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    /* Form Baseline */
+    .baseline-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .baseline-tag {
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .goal-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .goal-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent-bg);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .protocol-card {
+      background: #141a17;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .protocol-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .protocol-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .protocol-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .protocol-chip {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    /* Form Charts */
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chart-unit {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 3px;
+    }
+
+    .chart-latest {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 124px;
+      display: block;
+    }
+
+    .diff {
+      display: block;
+      font-size: 10.5px;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+    .diff-good { color: var(--accent-text); }
+    .diff-bad { color: var(--orange); }
+    .diff-even { color: var(--text-muted); }
+
+    .del-inline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .del-inline:hover {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.4);
+      background: var(--danger-bg);
+    }
+
+    /* Buttons */
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #062116;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 13px 16px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    .cta-btn:hover { background: #4ee4ac; }
+    .cta-btn:active { transform: scale(0.99); }
+
+    .secondary-btn {
+      border: 1px solid var(--border);
+      background: var(--card-hover);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+    .secondary-btn:hover {
+      color: var(--text);
+      border-color: #3a4740;
+    }
+
+    .danger-btn {
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    /* Log Cards */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .log-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .log-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .log-date {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .log-dist {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .log-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .log-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .log-stats-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .stat-chip {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-soft);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #151b18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      background: #0e1210;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 9px 10px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .modal-actions .cta-btn {
+      width: auto;
+      padding: 10px 18px;
+    }
+
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .settings-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .settings-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: #1d2622;
+      color: var(--text);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 150;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>サブ3 プランナー</span>
+      </div>
+      <div class="top-right">
+        <span class="today-pill tabular" id="topDateBadge">12/19（土）</span>
+        <button class="icon-btn" id="openSettingsBtn" type="button" aria-label="設定とバックアップ" title="設定とバックアップ">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <circle cx="19" cy="12" r="2"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: 今日 (Home / Daily Dashboard) -->
+    <section class="tab-view active" id="view-today" aria-label="今日">
+      <div class="goal-line">
+        <strong>目標 <span id="goalNameText">サブ3</span></strong>
+        <span id="pbLineText">自己ベスト 3:03 → あと3分</span>
+      </div>
+
+      <div class="countdown-grid">
+        <div class="countdown-card primary">
+          <div class="race-label" id="race1Label">走り納めマラソン<br>12月29日（火）</div>
+          <div class="countdown-num tabular">
+            <span>あと</span>
+            <span class="big" id="race1Days">10</span>
+            <span>日</span>
+          </div>
+        </div>
+        <div class="countdown-card">
+          <div class="race-label" id="race2Label">東京マラソン<br>3月7日（日）</div>
+          <div class="countdown-num tabular">
+            <span>あと</span>
+            <span class="big" id="race2Days">78</span>
+            <span>日</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="today-menu-card" id="todayMenuCard">
+        <div class="today-menu-top">
+          <span class="today-menu-label" id="todayMenuLabel">今日のメニュー</span>
+          <span class="badge badge-point" id="todayPointBadge" style="display:none;">ポイント</span>
+        </div>
+        <p class="today-menu-title" id="todayMenuText">タイムトライアル10km（事前にジョギング15〜20分）</p>
+        <div class="today-actions">
+          <button class="action-secondary" id="toggleTodayDoneBtn" type="button">完了にする</button>
+          <button class="action-primary" id="quickLogTodayBtn" type="button">＋ 練習を記録</button>
+        </div>
+      </div>
+
+      <div class="week-strip-card">
+        <div class="week-strip-head">
+          <span style="font-weight:700; color:var(--text);" id="currentWeekStripTitle">12週目の状況</span>
+          <button class="link-btn" type="button" data-goto-tab="plan">全計画 →</button>
+        </div>
+        <div class="week-dots" id="weekDotsContainer"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h2 class="section-title">直近の実績</h2>
+          <button class="del-inline" id="toggleRecentModeBtn" type="button">最新ログに切替</button>
+        </div>
+        <div class="card" id="recentCard"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-head">
+          <h2 class="section-title">今後の予定</h2>
+          <button class="link-btn" type="button" data-goto-tab="plan">すべて見る →</button>
+        </div>
+        <div class="card" id="upcomingPreviewCard" style="padding: 10px 16px 12px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 計画 (Tapering Plan) -->
+    <section class="tab-view" id="view-plan" aria-label="計画">
+      <div class="section-head">
+        <h2 class="section-title">テーパリング計画</h2>
+        <span class="section-meta tabular" id="planProgressText">6 / 23 日 完了</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="planProgressBar" style="width: 26%"></div>
+      </div>
+      <div id="planContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <p class="footnote">脚に違和感が出たら、まずポイント練習の強度から削ってください。</p>
+    </section>
+
+    <!-- TAB 3: 配分 (Race Day Pace Splits) -->
+    <section class="tab-view" id="view-pace" aria-label="配分">
+      <div class="section-head">
+        <h2 class="section-title">当日ペース配分</h2>
+      </div>
+      <p class="section-desc" id="paceDescText"></p>
+      <div class="pace-controls" id="pacePresets">
+        <button class="seg-btn active" type="button" data-preset="neg_25830">2:58:30 ネガティブ</button>
+        <button class="seg-btn" type="button" data-preset="even_25930">2:59:30 イーブン</button>
+        <button class="seg-btn" type="button" data-preset="safe_25950">2:59:50 抑えめ入り</button>
+      </div>
+      <div class="card" style="padding: 8px 12px;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>区間</th>
+                <th class="num">ペース/km</th>
+                <th class="num">区間タイム</th>
+                <th class="num">通過</th>
+              </tr>
+            </thead>
+            <tbody id="paceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="footnote" id="paceFootnoteText"></p>
+    </section>
+
+    <!-- TAB 4: フォーム (Form Metrics) -->
+    <section class="tab-view" id="view-form" aria-label="フォーム">
+      <div class="section-head">
+        <h2 class="section-title">フォーム指標</h2>
+      </div>
+      <p class="section-desc">
+        ベースラインは12/10（木）の5.44km（3'59"/km）。同じ約4'00"/kmペースで測り直し、どこまで改善できたかを振り返ります。
+      </p>
+
+      <button class="cta-btn" id="openMeasurementModalBtn" type="button">測定結果を記録する</button>
+
+      <div class="card">
+        <div class="baseline-head">
+          <span class="baseline-tag">ベースライン</span>
+          <span>12/10（木） ・ 5.44km ・ 3'59"/km</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <span class="metric-label">ケイデンス</span>
+            <span class="metric-val tabular">184<span class="unit">spm</span></span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">接地時間</span>
+            <span class="metric-val tabular">319<span class="unit">ms</span></span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">上下動</span>
+            <span class="metric-val tabular">10.1<span class="unit">cm</span></span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">上下動比</span>
+            <span class="metric-val tabular">7.5<span class="unit">%</span></span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">ストライド</span>
+            <span class="metric-val tabular">1.36<span class="unit">m</span></span>
+          </div>
+        </div>
+        <div class="goal-pills">
+          <span class="goal-pill">接地時間 目標 280ms台</span>
+          <span class="goal-pill">上下動 目標 8〜9cm</span>
+          <span class="goal-pill">上下動比 目標 6%台</span>
+          <span class="goal-pill">ケイデンス 目標 180spm以上を維持</span>
+        </div>
+      </div>
+
+      <div class="protocol-card">
+        <span class="protocol-title">測定プロトコル</span>
+        <p class="protocol-text">ウォームアップ後、平坦な同じコースで5kmを約4'00"/km、同じシューズで測定</p>
+        <div class="protocol-chips">
+          <span class="protocol-chip">1/16（土） 測定予定</span>
+          <span class="protocol-chip">1/30（土） 測定予定</span>
+          <span class="protocol-chip">2/13（土） 測定予定</span>
+          <span class="protocol-chip">2/20（土） 測定予定</span>
+        </div>
+      </div>
+
+      <div id="chartsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+      <div class="card" style="padding: 8px 10px;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>測定日</th>
+                <th class="num">ペース</th>
+                <th class="num">SPM</th>
+                <th class="num">接地<br>ms</th>
+                <th class="num">上下<br>cm</th>
+                <th class="num">比<br>%</th>
+                <th class="num">ストライド<br>m</th>
+                <th class="num"></th>
+              </tr>
+            </thead>
+            <tbody id="measurementsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="footnote" id="measurementsHint">測定結果はまだありません。各セルの下段にはベースラインとの差が表示されます。</p>
+    </section>
+
+    <!-- TAB 5: ログ (Training Logs) -->
+    <section class="tab-view" id="view-logs" aria-label="ログ">
+      <div class="section-head">
+        <h2 class="section-title">練習ログ</h2>
+        <span class="section-meta tabular" id="logSummaryText"></span>
+      </div>
+      <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px;">
+        <button class="cta-btn" id="openLogModalBtn" type="button">＋ 練習を記録する</button>
+        <button class="secondary-btn" id="openImportRunBtn" type="button" style="border-color:var(--accent-border); color:var(--accent-text); font-weight:700;">取り込み</button>
+      </div>
+      <div class="pace-controls" id="logFilters">
+        <button class="seg-btn active" type="button" data-log-filter="all">すべて</button>
+        <button class="seg-btn" type="button" data-log-filter="long">10km以上</button>
+        <button class="seg-btn" type="button" data-log-filter="short">調整・ジョグ</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="メインナビゲーション">
+    <div class="bottom-nav-inner">
+      <button class="bottom-tab active" type="button" data-tab="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20h14V9.5"></path>
+        </svg>
+        <span>今日</span>
+      </button>
+      <button class="bottom-tab" type="button" data-tab="plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <path d="M16 2v4M8 2v4M3 10h18"></path>
+          <path d="M9 15l2 2 4-4"></path>
+        </svg>
+        <span>計画</span>
+      </button>
+      <button class="bottom-tab" type="button" data-tab="pace">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="13" r="8"></circle>
+          <path d="M12 9v4l2.5 2.5"></path>
+          <path d="M9 2h6"></path>
+        </svg>
+        <span>配分</span>
+      </button>
+      <button class="bottom-tab" type="button" data-tab="form">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 17l5-5 4 4 9-9"></path>
+          <path d="M17 7h4v4"></path>
+        </svg>
+        <span>フォーム</span>
+      </button>
+      <button class="bottom-tab" type="button" data-tab="logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 6h13M8 12h13M8 18h13"></path>
+          <path d="M3 6h.01M3 12h.01M3 18h.01"></path>
+        </svg>
+        <span>ログ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Add Form Measurement -->
+  <div class="modal-backdrop" id="measurementModal" role="dialog" aria-modal="true" aria-labelledby="measurementModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="measurementModalTitle">測定結果を記録する</h3>
+        <button class="icon-btn" type="button" data-close-modal="measurementModal" aria-label="閉じる">✕</button>
+      </div>
+      <form id="measurementForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="mDate">測定日 *</label>
+            <input id="mDate" type="date" required />
+          </div>
+          <div class="field">
+            <label for="mPace">平均ペース（例 3'58"）*</label>
+            <input id="mPace" type="text" placeholder="3'58&quot;" required />
+          </div>
+          <div class="field">
+            <label for="mCadence">ケイデンス (spm) *</label>
+            <input id="mCadence" type="number" step="1" min="120" max="240" placeholder="184" required />
+          </div>
+          <div class="field">
+            <label for="mGct">接地時間 (ms) *</label>
+            <input id="mGct" type="number" step="1" min="150" max="450" placeholder="295" required />
+          </div>
+          <div class="field">
+            <label for="mOsc">上下動 (cm) *</label>
+            <input id="mOsc" type="number" step="0.1" min="4" max="20" placeholder="9.2" required />
+          </div>
+          <div class="field">
+            <label for="mRatio">上下動比 (%) *</label>
+            <input id="mRatio" type="number" step="0.1" min="3" max="15" placeholder="6.9" required />
+          </div>
+          <div class="field full">
+            <label for="mStride">ストライド (m) *</label>
+            <input id="mStride" type="number" step="0.01" min="0.5" max="2.5" placeholder="1.38" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-btn" type="button" data-close-modal="measurementModal">キャンセル</button>
+          <button class="cta-btn" type="submit">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Training Log -->
+  <div class="modal-backdrop" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="logModalTitle">練習を記録する</h3>
+        <button class="icon-btn" type="button" data-close-modal="logModal" aria-label="閉じる">✕</button>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:rgba(52,211,153,0.08); border:1px solid var(--accent-border); border-radius:8px; font-size:12px; color:var(--text-secondary);">
+        <span>Google HealthやStravaの結果文・GPX/CSVから自動入力</span>
+        <button class="link-btn" type="button" id="jumpToImportFromLogBtn" style="white-space:nowrap;">取り込みへ →</button>
+      </div>
+      <form id="logForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="lDate">日付 *</label>
+            <input id="lDate" type="date" required />
+          </div>
+          <div class="field">
+            <label for="lDist">距離 (km) *</label>
+            <input id="lDist" type="number" step="0.01" min="0.1" max="200" placeholder="10.0" required />
+          </div>
+          <div class="field full">
+            <label for="lTitle">タイトル *</label>
+            <input id="lTitle" type="text" placeholder="タイムトライアル10km（4'02&quot;/km）" required />
+          </div>
+          <div class="field">
+            <label for="lTime">タイム（任意）</label>
+            <input id="lTime" type="text" placeholder="40:20" />
+          </div>
+          <div class="field">
+            <label for="lPace">平均ペース（任意）</label>
+            <input id="lPace" type="text" placeholder="4'02&quot;/km" />
+          </div>
+          <div class="field">
+            <label for="lHr">平均心拍 bpm（任意）</label>
+            <input id="lHr" type="number" step="1" min="60" max="230" placeholder="168" />
+          </div>
+          <div class="field">
+            <label for="lElev">獲得標高 m（任意）</label>
+            <input id="lElev" type="number" step="1" min="0" max="5000" placeholder="85" />
+          </div>
+          <div class="field">
+            <label for="lCadence">ケイデンス spm（任意）</label>
+            <input id="lCadence" type="number" step="1" min="120" max="240" placeholder="184" />
+          </div>
+          <div class="field full">
+            <label for="lNote">メモ（任意）</label>
+            <textarea id="lNote" placeholder="ラップや感触、フォームの気づきなど"></textarea>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="secondary-btn" type="button" data-close-modal="logModal">キャンセル</button>
+          <button class="cta-btn" type="submit">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Confirmation -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal" style="max-width: 360px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="confirmModalTitle">削除の確認</h3>
+        <button class="icon-btn" type="button" data-close-modal="confirmModal" aria-label="閉じる">✕</button>
+      </div>
+      <p class="section-desc" id="confirmModalMessage"></p>
+      <div class="modal-actions">
+        <button class="secondary-btn" type="button" data-close-modal="confirmModal">キャンセル</button>
+        <button class="danger-btn" type="button" id="confirmDeleteBtn">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings & Backup -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="settingsModalTitle">目標設定・バックアップ</h3>
+        <button class="icon-btn" type="button" data-close-modal="settingsModal" aria-label="閉じる">✕</button>
+      </div>
+      <form id="settingsForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="sGoalName">目標名</label>
+            <input id="sGoalName" type="text" required />
+          </div>
+          <div class="field">
+            <label for="sPbText">自己ベスト表記</label>
+            <input id="sPbText" type="text" required />
+          </div>
+          <div class="field">
+            <label for="sRace1Name">本命レース1</label>
+            <input id="sRace1Name" type="text" required />
+          </div>
+          <div class="field">
+            <label for="sRace1Date">レース1 日付</label>
+            <input id="sRace1Date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="sRace2Name">次戦レース2</label>
+            <input id="sRace2Name" type="text" required />
+          </div>
+          <div class="field">
+            <label for="sRace2Date">レース2 日付</label>
+            <input id="sRace2Date" type="date" required />
+          </div>
+        </div>
+        <div class="modal-actions" style="margin-top: 10px;">
+          <button class="cta-btn" type="submit">設定を保存</button>
+        </div>
+      </form>
+
+      <div class="settings-group">
+        <span class="settings-label">データ管理（この端末に保存）</span>
+        <div class="settings-row">
+          <button class="secondary-btn" type="button" id="exportJsonBtn">JSONを書き出し</button>
+          <button class="secondary-btn" type="button" id="importJsonBtn">JSONを読み込み</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" style="display:none" />
+          <button class="danger-btn" type="button" id="resetDataBtn">初期データに戻す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import Run Data (Text / GPX / CSV) -->
+  <div class="modal-backdrop" id="importRunModal" role="dialog" aria-modal="true" aria-labelledby="importRunModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="importRunModalTitle">ランニング結果を取り込み</h3>
+        <button class="icon-btn" type="button" data-close-modal="importRunModal" aria-label="閉じる">✕</button>
+      </div>
+      <p class="section-desc" style="font-size:12.5px;">
+        ブラウザ単体ではGoogle Health Appへの自動連携ができないため、<strong>結果テキストの貼り付け</strong>または<strong>GPX/CSVファイル</strong>から項目を自動入力できます。
+      </p>
+
+      <div class="field">
+        <label for="pasteRunText">結果テキストを貼り付け</label>
+        <textarea id="pasteRunText" style="min-height:92px;" placeholder="例：12/19 10.02km 40:15 平均ペース4'01&quot;/km 平均心拍169bpm 獲得標高82m ケイデンス184spm"></textarea>
+      </div>
+      <div class="modal-actions" style="justify-content:flex-start; margin-top:0;">
+        <button class="cta-btn" type="button" id="parsePasteBtn" style="width:auto; padding:10px 16px;">自動解析して入力欄へ</button>
+      </div>
+
+      <div class="settings-group">
+        <span class="settings-label">ファイルから取り込み（GPX / CSV）</span>
+        <div class="settings-row">
+          <button class="secondary-btn" type="button" id="pickGpxCsvBtn">GPX / CSVファイルを選択</button>
+          <input id="gpxCsvInput" type="file" accept=".gpx,.csv,text/csv,application/gpx+xml" style="display:none" />
+        </div>
+        <p class="footnote" style="font-size:11.5px;">GPXは距離・時間・平均ペース・獲得標高を自動計算します。CSVは1行目のヘッダーから最新または全行を読み込みます。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "sub3_running_planner_v1";
+      const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+
+      const BASELINE = {
+        date: "2026-12-10",
+        label: "12/10（木）",
+        distance: "5.44km",
+        pace: "3'59\"",
+        cadence: 184,
+        gct: 319,
+        osc: 10.1,
+        ratio: 7.5,
+        stride: 1.36
+      };
+
+      const PACE_PRESETS = {
+        neg_25830: {
+          desc: "目標 2:58:30 ネガティブスプリット（前半 約1:30:07 / 後半 約1:28:23）。入りは抑えて、区間ごとに少しずつ上げる配分",
+          footnote: "30km通過2:07:39が目安で、2:08:00以内なら安全圏。35kmで脚が残っていなければ4'09\"に上げず、4'11\"〜4'13\"/km維持でも2:59台で入れる計算です。",
+          rows: [
+            { range: "1–3km", sub: "", pace: "4'20\"", split: "13:00", total: "13:00" },
+            { range: "4–10km", sub: "5km通過 21:34", pace: "4'17\"", split: "29:59", total: "42:59" },
+            { range: "11–20km", sub: "", pace: "4'15\"", split: "42:30", total: "1:25:29" },
+            { range: "21–30km", sub: "ハーフ通過 約1:30:07", pace: "4'13\"", split: "42:10", total: "2:07:39" },
+            { range: "31–37km", sub: "35km通過 2:28:34", pace: "4'11\"", split: "29:17", total: "2:36:56" },
+            { range: "38–42.195km", sub: "40km通過 2:49:23", pace: "4'09\"", split: "21:34", total: "2:58:30" }
+          ]
+        },
+        even_25930: {
+          desc: "目標 2:59:30 イーブンペース（前半 約1:29:45 / 後半 約1:29:45）。終始 4'15\"/km 前後で巡航する安定配分",
+          footnote: "給水やアップダウンのロスを含め、ハーフ通過を1:29:45前後に収められると後半の余裕が出やすくなります。",
+          rows: [
+            { range: "1–5km", sub: "5km通過 21:15", pace: "4'15\"", split: "21:15", total: "21:15" },
+            { range: "6–10km", sub: "", pace: "4'15\"", split: "21:15", total: "42:30" },
+            { range: "11–20km", sub: "", pace: "4'15\"", split: "42:30", total: "1:25:00" },
+            { range: "21–30km", sub: "ハーフ通過 約1:29:41", pace: "4'15\"", split: "42:30", total: "2:07:30" },
+            { range: "31–37km", sub: "35km通過 2:28:45", pace: "4'15\"", split: "29:45", total: "2:37:15" },
+            { range: "38–42.195km", sub: "40km通過 2:50:00", pace: "4'15\"", split: "22:05", total: "2:59:20" }
+          ]
+        },
+        safe_25950: {
+          desc: "目標 2:59:50 抑えめ入り（前半 約1:30:35 / 後半 約1:29:15）。前半の混雑や冷え込みを考慮し、中盤から切り替える配分",
+          footnote: "序盤を4'22\"/kmで入っても焦る必要はありません。25km以降に4'13\"/km前後へ乗せられればサブ3圏内です。",
+          rows: [
+            { range: "1–5km", sub: "5km通過 21:50", pace: "4'22\"", split: "21:50", total: "21:50" },
+            { range: "6–10km", sub: "", pace: "4'18\"", split: "21:30", total: "43:20" },
+            { range: "11–20km", sub: "", pace: "4'16\"", split: "42:40", total: "1:26:00" },
+            { range: "21–30km", sub: "ハーフ通過 約1:30:39", pace: "4'14\"", split: "42:20", total: "2:08:20" },
+            { range: "31–37km", sub: "35km通過 2:29:28", pace: "4'12\"", split: "29:24", total: "2:37:44" },
+            { range: "38–42.195km", sub: "40km通過 2:50:20", pace: "4'12\"", split: "21:49", total: "2:59:33" }
+          ]
+        }
+      };
+
+      const DEFAULT_STATE = {
+        settings: {
+          goalName: "サブ3",
+          pbText: "自己ベスト 3:03 → あと3分",
+          race1Name: "走り納めマラソン",
+          race1Date: "2026-12-29",
+          race2Name: "東京マラソン",
+          race2Date: "2027-03-07"
+        },
+        pacePreset: "neg_25830",
+        recentMode: "key30k",
+        logFilter: "all",
+        openWeeks: { w11: false, w12: true, w13: false, w_race: false },
+        plan: [
+          {
+            id: "w11",
+            title: "11週目",
+            range: "12/7（月）〜12/13（日）",
+            tag: "本の調整メニュー（下限寄り）",
+            items: [
+              { id: "p_1207", date: "2026-12-07", label: "12/7（月）", text: "休み（予定）→ジョギング5.5km 実施済み", done: true, point: false, raceDay: false },
+              { id: "p_1208", date: "2026-12-08", label: "12/8（火）", text: "軽いジョグ（40分程度目安）", done: true, point: false, raceDay: false },
+              { id: "p_1209", date: "2026-12-09", label: "12/9（水）", text: "ジョギング60分", done: true, point: false, raceDay: false },
+              { id: "p_1210", date: "2026-12-10", label: "12/10（木）", text: "休み", done: true, point: false, raceDay: false },
+              { id: "p_1211", date: "2026-12-11", label: "12/11（金）", text: "ジョギング60分", done: true, point: false, raceDay: false },
+              { id: "p_1212", date: "2026-12-12", label: "12/12（土）", text: "10kmを4'00\"/km", done: true, point: false, raceDay: false },
+              { id: "p_1213", date: "2026-12-13", label: "12/13（日）", text: "タイムトライアル20km（事前にジョギング15〜20分）", done: false, point: true, raceDay: false }
+            ]
+          },
+          {
+            id: "w12",
+            title: "12週目",
+            range: "12/14（月）〜12/20（日）",
+            tag: "本の調整メニュー（下限寄り）",
+            items: [
+              { id: "p_1214", date: "2026-12-14", label: "12/14（月）", text: "休み", done: false, point: false, raceDay: false },
+              { id: "p_1215", date: "2026-12-15", label: "12/15（火）", text: "ジョギング60分ゆっくり", done: false, point: false, raceDay: false },
+              { id: "p_1216", date: "2026-12-16", label: "12/16（水）", text: "インターバル走 全力1km＋ジョギング200m×5回（事前にジョギング15〜20分）", done: false, point: true, raceDay: false },
+              { id: "p_1217", date: "2026-12-17", label: "12/17（木）", text: "ジョギング60分", done: false, point: false, raceDay: false },
+              { id: "p_1218", date: "2026-12-18", label: "12/18（金）", text: "ジョギング40分", done: false, point: false, raceDay: false },
+              { id: "p_1219", date: "2026-12-19", label: "12/19（土）", text: "タイムトライアル10km（事前にジョギング15〜20分）", done: false, point: true, raceDay: false },
+              { id: "p_1220", date: "2026-12-20", label: "12/20（日）", text: "休みまたはジョギング40分", done: false, point: false, raceDay: false }
+            ]
+          },
+          {
+            id: "w13",
+            title: "13週目",
+            range: "12/21（月）〜12/27（日）",
+            tag: "本の調整メニュー（下限寄り）",
+            items: [
+              { id: "p_1221", date: "2026-12-21", label: "12/21（月）", text: "ペース走15km（4'05\"〜4'10\"/km目安、事前にジョギング15〜20分）", done: false, point: true, raceDay: false },
+              { id: "p_1222", date: "2026-12-22", label: "12/22（火）", text: "ジョギング60分", done: false, point: false, raceDay: false },
+              { id: "p_1223", date: "2026-12-23", label: "12/23（水）", text: "ジョギング40分", done: false, point: false, raceDay: false },
+              { id: "p_1224", date: "2026-12-24", label: "12/24（木）", text: "15km走（気持ちよく5km＋タイムトライアル5km＋ゆっくり5km）", done: false, point: true, raceDay: false },
+              { id: "p_1225", date: "2026-12-25", label: "12/25（金）", text: "ジョギング60分", done: false, point: false, raceDay: false },
+              { id: "p_1226", date: "2026-12-26", label: "12/26（土）", text: "ジョギング60分", done: false, point: false, raceDay: false },
+              { id: "p_1227", date: "2026-12-27", label: "12/27（日）", text: "休養または軽いジョグ30〜40分", done: false, point: false, raceDay: false }
+            ]
+          },
+          {
+            id: "w_race",
+            title: "レース週",
+            range: "12/28（月）〜12/29（火）",
+            tag: "本番",
+            items: [
+              { id: "p_1228", date: "2026-12-28", label: "12/28（月）", text: "完全休養または3kmジョグ＋流し2本", done: false, point: false, raceDay: false },
+              { id: "p_1229", date: "2026-12-29", label: "12/29（火）", text: "レース当日", done: false, point: false, raceDay: true }
+            ]
+          }
+        ],
+        measurements: [],
+        logs: [
+          {
+            id: "log_1213",
+            date: "2026-12-13",
+            distance: 21.17,
+            title: "ハーフ21.1km 1:29:57（4'15\"/km）",
+            time: "1:29:57",
+            pace: "4'15\"/km",
+            hr: 166,
+            elev: 215,
+            cadence: 185,
+            note: "前日15kmテンポランの翌日。平均心拍166bpm・最大199bpm、獲得標高215m、ケイデンス185spm、接地時間326ms、上下動9.6cm、上下動比7.6%、ストライド1.28m。フル後半21.1kmを走るイメージで実施。"
+          },
+          {
+            id: "log_1212",
+            date: "2026-12-12",
+            distance: 15.03,
+            title: "テンポラン15km 1:01:26（4'05\"/km）",
+            time: "1:01:26",
+            pace: "4'05\"/km",
+            hr: 170,
+            elev: 215,
+            cadence: 185,
+            note: "予定10kmを4'00\"/kmから延長。平均心拍170bpm・最大190bpm、獲得標高215m、ケイデンス185spm、接地時間327ms、上下動9.7cm、上下動比7.4%、ストライド1.32m。翌12/13は20kmタイムトライアル予定。"
+          },
+          {
+            id: "log_1211",
+            date: "2026-12-11",
+            distance: 5.34,
+            title: "5.34km（22分44秒、4'16\"/km）",
+            time: "22:44",
+            pace: "4'16\"/km",
+            hr: 165,
+            elev: null,
+            cadence: 182,
+            note: "調整練習11週目、ジョギング60分の予定日に実施。本人スクリーンショット（2026-12-11朝）。平均心拍165bpm・最大191bpm、ケイデンス182spm、接地時間328ms、上下動9.6cm、上下動比7.6%、ストライド1.28m。ラップは4'38\"→4'13\"→4'15\"→4'03\"→3'58\"。"
+          },
+          {
+            id: "log_1210",
+            date: "2026-12-10",
+            distance: 5.44,
+            title: "5.44km（3'59\"/km）",
+            time: "",
+            pace: "3'59\"/km",
+            hr: null,
+            elev: null,
+            cadence: 184,
+            note: "調整練習11週目、休みの予定日に実施。本人報告（2026-12-10朝）。ケイデンス184spm、接地時間319ms、上下動10.1cm、上下動比7.5%、ストライド1.36m。"
+          },
+          {
+            id: "log_1209",
+            date: "2026-12-09",
+            distance: 5.4,
+            title: "ジョギング5.4km（24分）",
+            time: "24:00",
+            pace: "約4'27\"/km",
+            hr: null,
+            elev: null,
+            cadence: null,
+            note: "調整練習11週目。予定はジョギング60分、本人の実績報告（2026-12-09朝）。平均ペース約4'27\"/km。"
+          },
+          {
+            id: "log_1208",
+            date: "2026-12-08",
+            distance: 5.5,
+            title: "軽いジョグ5.5km（29分）",
+            time: "29:00",
+            pace: "約5'16\"/km",
+            hr: null,
+            elev: null,
+            cadence: null,
+            note: "調整練習11週目。当初ビルドアップ20kmから変更した軽いジョグ。本人報告（2026-12-08朝）。平均ペース約5'16\"/km。"
+          },
+          {
+            id: "log_1207",
+            date: "2026-12-07",
+            distance: 5.5,
+            title: "ジョギング5.5km",
+            time: "",
+            pace: "",
+            hr: null,
+            elev: null,
+            cadence: null,
+            note: "調整練習11週目・休みの日に実施。本人報告（2026-12-07夜）。"
+          },
+          {
+            id: "log_1206",
+            date: "2026-12-06",
+            distance: 30.1,
+            title: "30km走（走り納めマラソン前・最後のロング走）",
+            time: "2:18:24",
+            pace: "4'36\"/km",
+            hr: 159,
+            elev: 273,
+            cadence: 180,
+            note: "終盤は4'15\"/km前後まで上げてフィニッシュ。レースペースに対する余裕が感じられる内容でした。"
+          }
+        ]
+      };
+
+      let state = loadState();
+      let activeTab = "today";
+      let pendingConfirmAction = null;
+
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return deepClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.settings || !Array.isArray(parsed.plan)) {
+            return deepClone(DEFAULT_STATE);
+          }
+          return {
+            ...deepClone(DEFAULT_STATE),
+            ...parsed,
+            settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+            openWeeks: { ...DEFAULT_STATE.openWeeks, ...(parsed.openWeeks || {}) }
+          };
+        } catch (e) {
+          return deepClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function parseLocalDate(iso) {
+        const [y, m, d] = (iso || "").split("-").map(Number);
+        if (!y || !m || !d) return null;
+        return new Date(y, m - 1, d);
+      }
+
+      function getTodayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function daysUntil(iso) {
+        const target = parseLocalDate(iso);
+        if (!target) return 0;
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.round((target - today) / 86400000);
+      }
+
+      function formatJpDate(iso, withYear) {
+        const dt = parseLocalDate(iso);
+        if (!dt) return iso || "";
+        const m = dt.getMonth() + 1;
+        const d = dt.getDate();
+        const w = WEEKDAYS[dt.getDay()];
+        if (withYear) return `${m}月${d}日（${w}）`;
+        return `${m}/${d}（${w}）`;
+      }
+
+      function esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function findTodayEntry() {
+        const todayIso = getTodayIso();
+        for (const week of state.plan) {
+          const item = week.items.find(i => i.date === todayIso);
+          if (item) return { week, item };
+        }
+        // Fallback: first unchecked item
+        for (const week of state.plan) {
+          const item = week.items.find(i => !i.done);
+          if (item) return { week, item };
+        }
+        const firstWeek = state.plan[0];
+        return { week: firstWeek, item: firstWeek.items[0] };
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll(".tab-view").forEach(view => {
+          view.classList.toggle("active", view.id === `view-${tabName}`);
+        });
+        document.querySelectorAll(".bottom-tab").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+
+      function renderTodayTab() {
+        const s = state.settings;
+        const todayIso = getTodayIso();
+        document.getElementById("topDateBadge").textContent = formatJpDate(todayIso, false);
+
+        document.getElementById("goalNameText").textContent = s.goalName;
+        document.getElementById("pbLineText").textContent = s.pbText;
+
+        const d1 = daysUntil(s.race1Date);
+        const d2 = daysUntil(s.race2Date);
+        document.getElementById("race1Label").innerHTML = `${esc(s.race1Name)}<br>${esc(formatJpDate(s.race1Date, true))}`;
+        document.getElementById("race1Days").textContent = d1 >= 0 ? d1 : "終了";
+        document.getElementById("race2Label").innerHTML = `${esc(s.race2Name)}<br>${esc(formatJpDate(s.race2Date, true))}`;
+        document.getElementById("race2Days").textContent = d2 >= 0 ? d2 : "終了";
+
+        const { week: curWeek, item: todayItem } = findTodayEntry();
+        const card = document.getElementById("todayMenuCard");
+        const doneBtn = document.getElementById("toggleTodayDoneBtn");
+        const ptBadge = document.getElementById("todayPointBadge");
+
+        if (todayItem) {
+          document.getElementById("todayMenuText").textContent = todayItem.text;
+          card.classList.toggle("is-done", !!todayItem.done);
+          ptBadge.style.display = todayItem.point ? "inline-flex" : "none";
+          doneBtn.textContent = todayItem.done ? "✓ 完了済み" : "完了にする";
+          doneBtn.classList.toggle("done-state", !!todayItem.done);
+        }
+
+        // Week dots strip
+        document.getElementById("currentWeekStripTitle").textContent = `${curWeek.title}の達成状況`;
+        const dotsWrap = document.getElementById("weekDotsContainer");
+        dotsWrap.innerHTML = curWeek.items.map(it => {
+          const dt = parseLocalDate(it.date);
+          const wd = dt ? WEEKDAYS[dt.getDay()] : "";
+          const isToday = it.date === todayIso;
+          return `
+            <button type="button" class="week-dot-btn ${it.done ? "done" : ""} ${isToday ? "is-today" : ""} ${it.point ? "is-point" : ""}" data-dot-id="${esc(it.id)}" title="${esc(it.label + " " + it.text)}">
+              <span>${esc(wd)}</span>
+              <span class="dot-circle"></span>
+            </button>
+          `;
+        }).join("");
+
+        dotsWrap.querySelectorAll(".week-dot-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.dotId;
+            for (const w of state.plan) {
+              const target = w.items.find(i => i.id === id);
+              if (target) {
+                target.done = !target.done;
+                saveState();
+                renderTodayTab();
+                renderPlan();
+                showToast(`${target.label}を${target.done ? "完了" : "未完了"}にしました`);
+                break;
+              }
+            }
+          });
+        });
+
+        // Upcoming 3 days preview
+        const flat = state.plan.flatMap(w => w.items);
+        const upcoming = flat.filter(it => it.date > todayIso).slice(0, 3);
+        const previewEl = document.getElementById("upcomingPreviewCard");
+        if (upcoming.length === 0) {
+          previewEl.innerHTML = `<p class="section-desc" style="padding:4px 0;">以降の予定はありません。</p>`;
+        } else {
+          previewEl.innerHTML = upcoming.map(it => `
+            <div class="mini-plan-row">
+              <span class="mini-plan-date tabular">${esc(it.label)}</span>
+              <span class="mini-plan-text ${it.raceDay ? "race-day" : ""}" style="${it.raceDay ? "color:var(--orange);font-weight:700;" : ""}">
+                ${esc(it.text)}${it.point ? '<span class="badge badge-point">ポイント</span>' : ""}
+              </span>
+            </div>
+          `).join("");
+        }
+
+        renderRecent();
+      }
+
+      function renderRecent() {
+        const card = document.getElementById("recentCard");
+        const toggleBtn = document.getElementById("toggleRecentModeBtn");
+        let log = null;
+        if (state.recentMode === "key30k") {
+          log = state.logs.find(l => l.id === "log_1206") || state.logs[0];
+          toggleBtn.textContent = "最新ログに切替";
+        } else {
+          log = [...state.logs].sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+          toggleBtn.textContent = "30km走を表示";
+        }
+
+        if (!log) {
+          card.innerHTML = `<p class="section-desc">まだ実績ログがありません。</p>`;
+          return;
+        }
+
+        const paceClean = (log.pace || "—").replace(/\/km$/, "").replace(/^約/, "");
+        const subtitle = `${formatJpDate(log.date, false)} ${state.recentMode === "key30k" && log.id === "log_1206" ? "最後の30km走・ネガティブスプリット" : log.title}`;
+        const noteText = log.note || "メモなし";
+
+        card.innerHTML = `
+          <div class="recent-sub">${esc(subtitle)}</div>
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">距離</span>
+              <span class="metric-val tabular">${Number(log.distance).toFixed(log.distance % 1 === 0 ? 0 : 1)}<span class="unit">km</span></span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">タイム</span>
+              <span class="metric-val tabular">${esc(log.time || "—")}</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">平均ペース</span>
+              <span class="metric-val tabular">${esc(paceClean)}<span class="unit">${paceClean === "—" ? "" : "/km"}</span></span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">平均心拍</span>
+              <span class="metric-val tabular">${log.hr != null ? esc(log.hr) : "—"}<span class="unit">${log.hr != null ? "bpm" : ""}</span></span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">獲得標高</span>
+              <span class="metric-val tabular">${log.elev != null ? esc(log.elev) : "—"}<span class="unit">${log.elev != null ? "m" : ""}</span></span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">ケイデンス</span>
+              <span class="metric-val tabular">${log.cadence != null ? esc(log.cadence) : "—"}<span class="unit">${log.cadence != null ? "spm" : ""}</span></span>
+            </div>
+          </div>
+          <p class="recent-note">${esc(noteText)}</p>
+        `;
+      }
+
+      function renderPlan() {
+        const container = document.getElementById("planContainer");
+        const todayIso = getTodayIso();
+        let total = 0;
+        let done = 0;
+
+        container.innerHTML = state.plan.map(week => {
+          const wTotal = week.items.length;
+          const wDone = week.items.filter(i => i.done).length;
+          total += wTotal;
+          done += wDone;
+          const isOpen = !!state.openWeeks[week.id];
+
+          const rowsHtml = week.items.map(item => {
+            const isToday = item.date === todayIso;
+            return `
+              <label class="plan-row ${item.done ? "done" : ""} ${isToday ? "is-today" : ""}">
+                <input class="plan-checkbox" type="checkbox" data-plan-id="${esc(item.id)}" ${item.done ? "checked" : ""} />
+                <div class="plan-date tabular">
+                  <span>${esc(item.label)}</span>
+                  ${isToday ? '<span class="badge badge-today">今日</span>' : ""}
+                </div>
+                <div class="plan-content ${item.raceDay ? "race-day" : ""}">
+                  ${esc(item.text)}${item.point ? '<span class="badge badge-point">ポイント</span>' : ""}
+                </div>
+              </label>
+            `;
+          }).join("");
+
+          return `
+            <div class="week-block ${isOpen ? "open" : ""}" data-week-id="${esc(week.id)}">
+              <button class="week-header-btn" type="button" data-toggle-week="${esc(week.id)}" aria-expanded="${isOpen ? "true" : "false"}">
+                <div class="week-head-left">
+                  <div class="week-title-row">
+                    <span class="week-title">${esc(week.title)}</span>
+                    <span class="week-range tabular">${esc(week.range)}</span>
+                  </div>
+                  <span class="week-tag">${esc(week.tag)}</span>
+                </div>
+                <div class="week-head-right">
+                  <span class="week-count tabular">${wDone}/${wTotal}</span>
+                  <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </div>
+              </button>
+              <div class="plan-list">${rowsHtml}</div>
+            </div>
+          `;
+        }).join("");
+
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        document.getElementById("planProgressText").textContent = `${done} / ${total} 日 完了`;
+        document.getElementById("planProgressBar").style.width = `${pct}%`;
+
+        container.querySelectorAll("[data-toggle-week]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const wid = btn.dataset.toggleWeek;
+            state.openWeeks[wid] = !state.openWeeks[wid];
+            saveState();
+            renderPlan();
+          });
+        });
+
+        container.querySelectorAll(".plan-checkbox").forEach(cb => {
+          cb.addEventListener("change", () => {
+            const id = cb.dataset.planId;
+            for (const week of state.plan) {
+              const target = week.items.find(i => i.id === id);
+              if (target) {
+                target.done = cb.checked;
+                break;
+              }
+            }
+            saveState();
+            renderPlan();
+            renderTodayTab();
+            showToast(cb.checked ? "完了にチェックしました" : "未完了に戻しました");
+          });
+        });
+      }
+
+      function renderPaceSplits() {
+        const key = PACE_PRESETS[state.pacePreset] ? state.pacePreset : "neg_25830";
+        const preset = PACE_PRESETS[key];
+        document.getElementById("paceDescText").textContent = preset.desc;
+        document.getElementById("paceFootnoteText").textContent = preset.footnote;
+
+        document.querySelectorAll("#pacePresets .seg-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.preset === key);
+        });
+
+        document.getElementById("paceTableBody").innerHTML = preset.rows.map(r => `
+          <tr>
+            <td class="strong tabular">
+              ${esc(r.range)}
+              ${r.sub ? `<span class="split-sub">${esc(r.sub)}</span>` : ""}
+            </td>
+            <td class="num tabular">${esc(r.pace)}</td>
+            <td class="num tabular">${esc(r.split)}</td>
+            <td class="num strong tabular">${esc(r.total)}</td>
+          </tr>
+        `).join("");
+      }
+
+      function renderMetricChart(cfg, series) {
+        const values = series.map(s => s.value).concat([cfg.goalY]);
+        const dataMin = Math.min(...values);
+        const dataMax = Math.max(...values);
+        const minY = Math.min(cfg.minY, dataMin - cfg.pad);
+        const maxY = Math.max(cfg.maxY, dataMax + cfg.pad);
+        const span = maxY - minY || 1;
+
+        const W = 520;
+        const H = 122;
+        const padL = 40;
+        const padR = 16;
+        const padT = 24;
+        const padB = 22;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+
+        const yPos = v => padT + ((maxY - v) / span) * innerH;
+        const xPos = idx => series.length === 1
+          ? padL + innerW / 2
+          : padL + (idx / (series.length - 1)) * innerW;
+
+        const goalLineY = yPos(cfg.goalY);
+        const baseLineY = yPos(series[0].value);
+        const polylinePts = series.map((pt, i) => `${xPos(i).toFixed(1)},${yPos(pt.value).toFixed(1)}`).join(" ");
+
+        const pointsSvg = series.map((pt, i) => {
+          const cx = xPos(i);
+          const cy = yPos(pt.value);
+          const valText = Number.isInteger(pt.value) ? pt.value : pt.value.toFixed(1);
+          const isLast = i === series.length - 1;
+          return `
+            <g>
+              <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isLast ? 4.8 : 4}" fill="${isLast && series.length > 1 ? "#34d399" : "#0e1210"}" stroke="#eef3f0" stroke-width="2" />
+              <text x="${cx.toFixed(1)}" y="${(cy - 10).toFixed(1)}" text-anchor="middle" fill="#eef3f0" font-size="11.5" font-weight="700" font-variant-numeric="tabular-nums">${esc(valText)}</text>
+              ${i === 0 ? `<text x="${cx.toFixed(1)}" y="${(H - 5).toFixed(1)}" text-anchor="middle" fill="#7c8a83" font-size="10">基準</text>` : `<text x="${cx.toFixed(1)}" y="${(H - 5).toFixed(1)}" text-anchor="middle" fill="#7c8a83" font-size="10">${esc(pt.shortDate)}</text>`}
+            </g>
+          `;
+        }).join("");
+
+        const latest = series[series.length - 1].value;
+        const latestStr = Number.isInteger(latest) ? latest : latest.toFixed(1);
+
+        return `
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">${esc(cfg.title)}<span class="chart-unit">(${esc(cfg.unit)})</span></div>
+              <div class="chart-latest tabular">最新 ${esc(latestStr)} ${esc(cfg.unit)}</div>
+            </div>
+            <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(cfg.title)}の推移グラフ">
+              <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" fill="#6f7d76" font-size="10">${Number.isInteger(cfg.maxY) ? cfg.maxY : cfg.maxY.toFixed(1)}</text>
+              <text x="${padL - 8}" y="${padT + innerH + 3}" text-anchor="end" fill="#6f7d76" font-size="10">${Number.isInteger(cfg.minY) ? cfg.minY : cfg.minY.toFixed(1)}</text>
+              <line x1="${padL}" y1="${padT + innerH}" x2="${W - padR}" y2="${padT + innerH}" stroke="#252e29" stroke-width="1" />
+              <rect x="${padL}" y="${(goalLineY - 8).toFixed(1)}" width="${innerW}" height="16" fill="rgba(52, 211, 153, 0.08)" />
+              <line x1="${padL}" y1="${goalLineY.toFixed(1)}" x2="${W - padR}" y2="${goalLineY.toFixed(1)}" stroke="#34d399" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85" />
+              <text x="${W - padR}" y="${(goalLineY - 4).toFixed(1)}" text-anchor="end" fill="#4ee4ac" font-size="9.5" font-weight="700">${esc(cfg.goalLabel)}</text>
+              ${series.length > 1 ? `<polyline points="${polylinePts}" fill="none" stroke="#4ee4ac" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ""}
+              <line x1="${padL}" y1="${baseLineY.toFixed(1)}" x2="${W - padR}" y2="${baseLineY.toFixed(1)}" stroke="#334039" stroke-width="1" opacity="0.35" />
+              ${pointsSvg}
+            </svg>
+          </div>
+        `;
+      }
+
+      function formatDiff(val, base, decimals, lowerIsBetter) {
+        const diff = val - base;
+        if (Math.abs(diff) < 0.001) return `<span class="diff diff-even">±0</span>`;
+        const sign = diff > 0 ? "+" : "";
+        const formatted = decimals === 0 ? Math.round(diff) : diff.toFixed(decimals);
+        const good = lowerIsBetter ? diff < 0 : diff > 0;
+        return `<span class="diff ${good ? "diff-good" : "diff-bad"}">${sign}${formatted}</span>`;
+      }
+
+      function renderFormSection() {
+        const sorted = [...state.measurements].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+        const seriesBase = {
+          shortDate: "基準",
+          cadence: BASELINE.cadence,
+          gct: BASELINE.gct,
+          osc: BASELINE.osc,
+          ratio: BASELINE.ratio
+        };
+        const fullSeries = [
+          seriesBase,
+          ...sorted.map(m => ({
+            shortDate: formatJpDate(m.date, false).replace(/（.）/, ""),
+            cadence: Number(m.cadence),
+            gct: Number(m.gct),
+            osc: Number(m.osc),
+            ratio: Number(m.ratio)
+          }))
+        ];
+
+        const charts = [
+          { title: "接地時間", unit: "ms", key: "gct", minY: 273, maxY: 326, pad: 4, goalY: 285, goalLabel: "目標" },
+          { title: "上下動", unit: "cm", key: "osc", minY: 7.6, maxY: 10.5, pad: 0.3, goalY: 8.5, goalLabel: "目標" },
+          { title: "上下動比", unit: "%", key: "ratio", minY: 5.7, maxY: 7.8, pad: 0.25, goalY: 6.5, goalLabel: "目標" },
+          { title: "ケイデンス", unit: "spm", key: "cadence", minY: 179, maxY: 185, pad: 1, goalY: 180, goalLabel: "目標 180spm" }
+        ];
+
+        document.getElementById("chartsContainer").innerHTML = charts.map(cfg => {
+          const pts = fullSeries.map(item => ({ shortDate: item.shortDate, value: item[cfg.key] }));
+          return renderMetricChart(cfg, pts);
+        }).join("");
+
+        const tbody = document.getElementById("measurementsTableBody");
+        const baseRow = `
+          <tr>
+            <td class="strong tabular">
+              ${esc(BASELINE.label)}
+              <span class="split-sub" style="font-size:10px;">ベースライン</span>
+            </td>
+            <td class="num tabular">${esc(BASELINE.pace)}</td>
+            <td class="num strong tabular">${BASELINE.cadence}</td>
+            <td class="num strong tabular">${BASELINE.gct}</td>
+            <td class="num strong tabular">${BASELINE.osc.toFixed(1)}</td>
+            <td class="num strong tabular">${BASELINE.ratio.toFixed(1)}</td>
+            <td class="num strong tabular">${BASELINE.stride.toFixed(2)}</td>
+            <td></td>
+          </tr>
+        `;
+
+        const extraRows = sorted.map(m => `
+          <tr>
+            <td class="strong tabular">${esc(formatJpDate(m.date, false))}</td>
+            <td class="num tabular">${esc(m.pace)}</td>
+            <td class="num strong tabular">${Number(m.cadence)}${formatDiff(Number(m.cadence), BASELINE.cadence, 0, false)}</td>
+            <td class="num strong tabular">${Number(m.gct)}${formatDiff(Number(m.gct), BASELINE.gct, 0, true)}</td>
+            <td class="num strong tabular">${Number(m.osc).toFixed(1)}${formatDiff(Number(m.osc), BASELINE.osc, 1, true)}</td>
+            <td class="num strong tabular">${Number(m.ratio).toFixed(1)}${formatDiff(Number(m.ratio), BASELINE.ratio, 1, true)}</td>
+            <td class="num strong tabular">${Number(m.stride).toFixed(2)}${formatDiff(Number(m.stride), BASELINE.stride, 2, false)}</td>
+            <td class="num">
+              <button class="del-inline" type="button" data-del-measure="${esc(m.id)}">削除</button>
+            </td>
+          </tr>
+        `).join("");
+
+        tbody.innerHTML = baseRow + extraRows;
+        document.getElementById("measurementsHint").style.display = sorted.length === 0 ? "block" : "none";
+
+        tbody.querySelectorAll("[data-del-measure]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.delMeasure;
+            openConfirm("このフォーム測定結果を削除しますか？", () => {
+              state.measurements = state.measurements.filter(x => x.id !== id);
+              saveState();
+              renderFormSection();
+              showToast("測定結果を削除しました");
+            });
+          });
+        });
+      }
+
+      function renderLogs() {
+        const list = document.getElementById("logList");
+        const filter = state.logFilter || "all";
+        document.querySelectorAll("#logFilters .seg-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.logFilter === filter);
+        });
+
+        const sortedAll = [...state.logs].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        const totalKm = sortedAll.reduce((acc, l) => acc + (Number(l.distance) || 0), 0);
+        document.getElementById("logSummaryText").textContent = `${sortedAll.length}件・計 ${totalKm.toFixed(1)}km`;
+
+        const filtered = sortedAll.filter(l => {
+          if (filter === "long") return Number(l.distance) >= 10;
+          if (filter === "short") return Number(l.distance) < 10;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="card"><p class="section-desc">該当する練習ログはありません。</p></div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.map(log => {
+          const chips = [];
+          if (log.time) chips.push(`タイム ${log.time}`);
+          if (log.pace) chips.push(`${log.pace}`);
+          if (log.hr != null) chips.push(`平均心拍 ${log.hr}bpm`);
+          if (log.elev != null) chips.push(`獲得標高 ${log.elev}m`);
+          if (log.cadence != null) chips.push(`${log.cadence}spm`);
+          const distStr = Number(log.distance).toFixed(log.distance % 1 === 0 ? 1 : 2).replace(/\.00$/, ".0");
+
+          return `
+            <article class="log-card">
+              <div class="log-top">
+                <div class="log-meta tabular">
+                  <span class="log-date">${esc(formatJpDate(log.date, false))}</span>
+                  <span class="log-dist">${esc(distStr)}km</span>
+                </div>
+                <button class="del-inline" type="button" data-del-log="${esc(log.id)}">削除</button>
+              </div>
+              <h3 class="log-title">${esc(log.title)}</h3>
+              ${log.note ? `<p class="log-desc">${esc(log.note)}</p>` : ""}
+              ${chips.length > 0 ? `<div class="log-stats-chips">${chips.map(c => `<span class="stat-chip tabular">${esc(c)}</span>`).join("")}</div>` : ""}
+            </article>
+          `;
+        }).join("");
+
+        list.querySelectorAll("[data-del-log]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.delLog;
+            const target = state.logs.find(x => x.id === id);
+            openConfirm(`「${target ? target.title : "この練習ログ"}」を削除しますか？`, () => {
+              state.logs = state.logs.filter(x => x.id !== id);
+              saveState();
+              renderLogs();
+              renderRecent();
+              showToast("練習ログを削除しました");
+            });
+          });
+        });
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+
+      function openConfirm(message, onConfirm) {
+        pendingConfirmAction = onConfirm;
+        document.getElementById("confirmModalMessage").textContent = message;
+        openModal("confirmModal");
+      }
+
+      function openLogModalWithPrefill(prefillTitle) {
+        document.getElementById("lDate").value = getTodayIso();
+        if (prefillTitle) {
+          document.getElementById("lTitle").value = prefillTitle;
+        }
+        openModal("logModal");
+      }
+
+      function renderAll() {
+        renderTodayTab();
+        renderPlan();
+        renderPaceSplits();
+        renderFormSection();
+        renderLogs();
+      }
+
+      // Navigation tabs
+      document.querySelectorAll(".bottom-tab").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll("[data-goto-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.gotoTab));
+      });
+
+      // Today card actions
+      document.getElementById("toggleTodayDoneBtn").addEventListener("click", () => {
+        const { item } = findTodayEntry();
+        if (!item) return;
+        item.done = !item.done;
+        saveState();
+        renderTodayTab();
+        renderPlan();
+        showToast(item.done ? "今日のメニューを完了にしました" : "未完了に戻しました");
+      });
+
+      document.getElementById("quickLogTodayBtn").addEventListener("click", () => {
+        const { item } = findTodayEntry();
+        openLogModalWithPrefill(item ? item.text : "");
+      });
+
+      // Modals
+      document.querySelectorAll("[data-close-modal]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+        backdrop.addEventListener("click", e => {
+          if (e.target === backdrop) backdrop.classList.remove("open");
+        });
+      });
+
+      document.getElementById("confirmDeleteBtn").addEventListener("click", () => {
+        if (typeof pendingConfirmAction === "function") {
+          const fn = pendingConfirmAction;
+          pendingConfirmAction = null;
+          fn();
+        }
+        closeModal("confirmModal");
+      });
+
+      document.getElementById("toggleRecentModeBtn").addEventListener("click", () => {
+        state.recentMode = state.recentMode === "key30k" ? "latest" : "key30k";
+        saveState();
+        renderRecent();
+      });
+
+      document.querySelectorAll("#pacePresets .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.pacePreset = btn.dataset.preset;
+          saveState();
+          renderPaceSplits();
+        });
+      });
+
+      document.querySelectorAll("#logFilters .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.logFilter = btn.dataset.logFilter;
+          saveState();
+          renderLogs();
+        });
+      });
+
+      document.getElementById("openMeasurementModalBtn").addEventListener("click", () => {
+        document.getElementById("mDate").value = getTodayIso();
+        openModal("measurementModal");
+      });
+
+      document.getElementById("measurementForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const entry = {
+          id: "ms_" + Date.now(),
+          date: document.getElementById("mDate").value,
+          pace: document.getElementById("mPace").value.trim(),
+          cadence: Number(document.getElementById("mCadence").value),
+          gct: Number(document.getElementById("mGct").value),
+          osc: Number(document.getElementById("mOsc").value),
+          ratio: Number(document.getElementById("mRatio").value),
+          stride: Number(document.getElementById("mStride").value)
+        };
+        if (!entry.date || !entry.pace || isNaN(entry.cadence) || isNaN(entry.gct)) return;
+        state.measurements.push(entry);
+        saveState();
+        e.target.reset();
+        closeModal("measurementModal");
+        renderFormSection();
+        showToast("フォーム測定結果を記録しました");
+      });
+
+      document.getElementById("openLogModalBtn").addEventListener("click", () => {
+        openLogModalWithPrefill("");
+      });
+
+      document.getElementById("logForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const hrVal = document.getElementById("lHr").value.trim();
+        const elevVal = document.getElementById("lElev").value.trim();
+        const cadVal = document.getElementById("lCadence").value.trim();
+        const entry = {
+          id: "log_" + Date.now(),
+          date: document.getElementById("lDate").value,
+          distance: Number(document.getElementById("lDist").value),
+          title: document.getElementById("lTitle").value.trim(),
+          time: document.getElementById("lTime").value.trim(),
+          pace: document.getElementById("lPace").value.trim(),
+          hr: hrVal ? Number(hrVal) : null,
+          elev: elevVal ? Number(elevVal) : null,
+          cadence: cadVal ? Number(cadVal) : null,
+          note: document.getElementById("lNote").value.trim()
+        };
+        if (!entry.date || !entry.title || isNaN(entry.distance) || entry.distance <= 0) return;
+        state.logs.unshift(entry);
+        saveState();
+        e.target.reset();
+        closeModal("logModal");
+        renderLogs();
+        renderRecent();
+        showToast("練習ログを追加しました");
+      });
+
+      document.getElementById("openSettingsBtn").addEventListener("click", () => {
+        const s = state.settings;
+        document.getElementById("sGoalName").value = s.goalName;
+        document.getElementById("sPbText").value = s.pbText;
+        document.getElementById("sRace1Name").value = s.race1Name;
+        document.getElementById("sRace1Date").value = s.race1Date;
+        document.getElementById("sRace2Name").value = s.race2Name;
+        document.getElementById("sRace2Date").value = s.race2Date;
+        openModal("settingsModal");
+      });
+
+      document.getElementById("settingsForm").addEventListener("submit", e => {
+        e.preventDefault();
+        state.settings = {
+          goalName: document.getElementById("sGoalName").value.trim() || "サブ3",
+          pbText: document.getElementById("sPbText").value.trim() || "自己ベスト 3:03 → あと3分",
+          race1Name: document.getElementById("sRace1Name").value.trim() || "走り納めマラソン",
+          race1Date: document.getElementById("sRace1Date").value,
+          race2Name: document.getElementById("sRace2Name").value.trim() || "東京マラソン",
+          race2Date: document.getElementById("sRace2Date").value
+        };
+        saveState();
+        closeModal("settingsModal");
+        renderTodayTab();
+        showToast("設定を保存しました");
+      });
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `running_planner_backup_${getTodayIso()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("JSONバックアップを書き出しました");
+      });
+
+      document.getElementById("importJsonBtn").addEventListener("click", () => {
+        document.getElementById("importFileInput").click();
+      });
+
+      document.getElementById("importFileInput").addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (!imported || !imported.settings || !Array.isArray(imported.plan)) {
+              showToast("形式が正しくありません");
+              return;
+            }
+            state = {
+              ...deepClone(DEFAULT_STATE),
+              ...imported,
+              settings: { ...DEFAULT_STATE.settings, ...(imported.settings || {}) },
+              openWeeks: { ...DEFAULT_STATE.openWeeks, ...(imported.openWeeks || {}) }
+            };
+            saveState();
+            closeModal("settingsModal");
+            function parseRunText(raw) {
+        const text = (raw || "").trim();
+        const res = {
+          date: getTodayIso(),
+          distance: "",
+          time: "",
+          pace: "",
+          hr: "",
+          elev: "",
+          cadence: "",
+          title: "",
+          note: text
+        };
+        if (!text) return res;
+
+        // Date: YYYY-MM-DD or YYYY/MM/DD or M/D
+        const isoM = text.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+        if (isoM) {
+          res.date = `${isoM[1]}-${String(isoM[2]).padStart(2, "0")}-${String(isoM[3]).padStart(2, "0")}`;
+        } else {
+          const mdM = text.match(/(?:^|[^\d])(\d{1,2})[\/月](\d{1,2})/);
+          if (mdM) {
+            const yr = new Date().getFullYear();
+            res.date = `${yr}-${String(mdM[1]).padStart(2, "0")}-${String(mdM[2]).padStart(2, "0")}`;
+          }
+        }
+
+        // Distance
+        const distM = text.match(/(\d+(?:\.\d+)?)\s*km/i);
+        if (distM) res.distance = distM[1];
+
+        // Time (H:MM:SS or MM:SS or XX分YY秒)
+        const hmsM = text.match(/(?:タイム|時間)?\s*(\d{1,2}:\d{2}:\d{2})/);
+        if (hmsM) {
+          res.time = hmsM[1];
+        } else {
+          const msM = text.match(/(\d{1,2}:\d{2})(?!\s*\/km)/);
+          const jpM = text.match(/(\d+)\s*分\s*(\d{1,2})\s*秒/);
+          if (jpM) res.time = `${jpM[1]}:${String(jpM[2]).padStart(2, "0")}`;
+          else if (msM) res.time = msM[1];
+        }
+
+        // Pace (4'05"/km or 4:05/km)
+        const paceM = text.match(/(\d[':′分]\d{2}["″秒]?\s*\/km)/i);
+        if (paceM) res.pace = paceM[1].replace(/\s+/g, "");
+
+        // Heart rate
+        const hrM = text.match(/(?:平均心拍|心拍|HR)\s*[:：]?\s*(\d{2,3})\s*(?:bpm)?/i);
+        if (hrM) res.hr = hrM[1];
+
+        // Elevation
+        const elevM = text.match(/(?:獲得標高|標高|上昇)\s*[:：]?\s*(\d{1,4})\s*m/i);
+        if (elevM) res.elev = elevM[1];
+
+        // Cadence
+        const cadM = text.match(/(?:ケイデンス|ピッチ|cadence)\s*[:：]?\s*(\d{3})\s*(?:spm)?/i);
+        if (cadM) res.cadence = cadM[1];
+
+        if (res.distance) {
+          res.title = `${res.distance}km${res.pace ? "（" + res.pace + "）" : ""}`;
+        } else {
+          res.title = text.split(/\n/)[0].slice(0, 32);
+        }
+        return res;
+      }
+
+      function fillLogForm(data) {
+        document.getElementById("lDate").value = data.date || getTodayIso();
+        document.getElementById("lDist").value = data.distance || "";
+        document.getElementById("lTitle").value = data.title || "";
+        document.getElementById("lTime").value = data.time || "";
+        document.getElementById("lPace").value = data.pace || "";
+        document.getElementById("lHr").value = data.hr || "";
+        document.getElementById("lElev").value = data.elev || "";
+        document.getElementById("lCadence").value = data.cadence || "";
+        document.getElementById("lNote").value = data.note || "";
+      }
+
+      function formatDurationSec(sec) {
+        const s = Math.max(0, Math.round(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+        return `${m}:${String(r).padStart(2, "0")}`;
+      }
+
+      function parseGpx(xmlText, fileName) {
+        const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+        const pts = Array.from(doc.querySelectorAll("trkpt"));
+        if (pts.length < 2) return null;
+        const R = 6371000;
+        const toRad = d => (d * Math.PI) / 180;
+        let distM = 0;
+        let gainM = 0;
+        let prev = null;
+        let firstTime = null;
+        let lastTime = null;
+
+        pts.forEach(pt => {
+          const lat = Number(pt.getAttribute("lat"));
+          const lon = Number(pt.getAttribute("lon"));
+          const eleEl = pt.querySelector("ele");
+          const timeEl = pt.querySelector("time");
+          const ele = eleEl ? Number(eleEl.textContent) : null;
+          if (timeEl && timeEl.textContent) {
+            const t = new Date(timeEl.textContent).getTime();
+            if (!isNaN(t)) {
+              if (firstTime == null) firstTime = t;
+              lastTime = t;
+            }
+          }
+          if (prev && !isNaN(lat) && !isNaN(lon)) {
+            const dLat = toRad(lat - prev.lat);
+            const dLon = toRad(lon - prev.lon);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(prev.lat)) * Math.cos(toRad(lat)) * Math.sin(dLon / 2) ** 2;
+            distM += 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            if (ele != null && prev.ele != null && ele > prev.ele) {
+              gainM += ele - prev.ele;
+            }
+          }
+          prev = { lat, lon, ele };
+        });
+
+        const distKm = distM / 1000;
+        const durSec = firstTime != null && lastTime != null ? (lastTime - firstTime) / 1000 : 0;
+        let paceStr = "";
+        if (distKm > 0.1 && durSec > 0) {
+          const spk = durSec / distKm;
+          paceStr = `${Math.floor(spk / 60)}'${String(Math.round(spk % 60)).padStart(2, "0")}"/km`;
+        }
+        const dateIso = firstTime != null ? new Date(firstTime).toISOString().slice(0, 10) : getTodayIso();
+        return {
+          date: dateIso,
+          distance: distKm.toFixed(2),
+          time: durSec > 0 ? formatDurationSec(durSec) : "",
+          pace: paceStr,
+          hr: "",
+          elev: gainM > 0 ? Math.round(gainM) : "",
+          cadence: "",
+          title: `${distKm.toFixed(2)}km${paceStr ? "（" + paceStr + "）" : ""}`,
+          note: `GPX取り込み: ${fileName}`
+        };
+      }
+
+      document.getElementById("openImportRunBtn").addEventListener("click", () => {
+        openModal("importRunModal");
+      });
+
+      document.getElementById("jumpToImportFromLogBtn").addEventListener("click", () => {
+        closeModal("logModal");
+        openModal("importRunModal");
+      });
+
+      document.getElementById("parsePasteBtn").addEventListener("click", () => {
+        const raw = document.getElementById("pasteRunText").value;
+        if (!raw.trim()) {
+          showToast("テキストを貼り付けてください");
+          return;
+        }
+        const parsed = parseRunText(raw);
+        closeModal("importRunModal");
+        fillLogForm(parsed);
+        openModal("logModal");
+        showToast("項目を自動入力しました。確認して追加してください");
+      });
+
+      document.getElementById("pickGpxCsvBtn").addEventListener("click", () => {
+        document.getElementById("gpxCsvInput").click();
+      });
+
+      document.getElementById("gpxCsvInput").addEventListener("change", e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || "");
+          if (file.name.toLowerCase().endsWith(".gpx")) {
+            const parsed = parseGpx(text, file.name);
+            if (!parsed) {
+              showToast("GPXデータの解析に失敗しました");
+              return;
+            }
+            closeModal("importRunModal");
+            fillLogForm(parsed);
+            openModal("logModal");
+            showToast("GPXから自動入力しました");
+          } else {
+            // Simple CSV parsing: use header row and add up to last row into form
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length < 2) {
+              showToast("CSVの行数が足りません");
+              return;
+            }
+            const headers = lines[0].split(",").map(h => h.replace(/^"|"$/g, "").trim().toLowerCase());
+            const cols = lines[lines.length - 1].split(",").map(c => c.replace(/^"|"$/g, "").trim());
+            const pick = keys => {
+              const idx = headers.findIndex(h => keys.some(k => h.includes(k)));
+              return idx >= 0 && cols[idx] ? cols[idx] : "";
+            };
+            const dist = pick(["dist", "距離", "km"]);
+            const parsed = {
+              date: pick(["date", "日付"]).slice(0, 10) || getTodayIso(),
+              distance: dist.replace(/[^\d.]/g, ""),
+              time: pick(["time", "duration", "タイム", "時間"]),
+              pace: pick(["pace", "ペース"]),
+              hr: pick(["hr", "heart", "心拍"]).replace(/[^\d]/g, ""),
+              elev: pick(["elev", "gain", "標高"]).replace(/[^\d]/g, ""),
+              cadence: pick(["cadence", "spm", "ケイデンス"]).replace(/[^\d]/g, ""),
+              title: pick(["title", "name", "タイトル"]) || (dist ? `${dist.replace(/[^\d.]/g, "")}km` : file.name),
+              note: `CSV取り込み: ${file.name}`
+            };
+            closeModal("importRunModal");
+            fillLogForm(parsed);
+            openModal("logModal");
+            showToast("CSVの最終行を自動入力しました");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      renderAll();
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+            showToast("バックアップを読み込みました");
+          } catch (err) {
+            showToast("JSONの読み込みに失敗しました");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("resetDataBtn").addEventListener("click", () => {
+        openConfirm("すべての記録と設定を初期データに戻しますか？", () => {
+          state = deepClone(DEFAULT_STATE);
+          saveState();
+          closeModal("settingsModal");
+          renderAll();
+          showToast("初期データに戻しました");
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
